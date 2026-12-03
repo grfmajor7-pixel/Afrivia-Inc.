@@ -34,6 +34,12 @@ export async function POST(request: NextRequest) {
       createdBy
     } = body
 
+    let parsedFields: any[] = []
+    if (Array.isArray(fields)) parsedFields = fields
+    else if (typeof fields === 'string') {
+      try { parsedFields = JSON.parse(fields) } catch { parsedFields = [] }
+    }
+
     const form = await prisma.form.create({
       data: {
         name,
@@ -45,8 +51,28 @@ export async function POST(request: NextRequest) {
         status,
         confirmationMessage,
         allowGuestSubmissions,
-        fields: typeof fields === 'string' ? fields : JSON.stringify(fields),
-        createdBy
+        createdBy,
+        ...(parsedFields.length > 0
+          ? {
+              sections: {
+                create: {
+                  title: 'Main',
+                  displayOrder: 0,
+                  fields: {
+                    create: parsedFields.map((f: any, index: number) => ({
+                      fieldType: f.fieldType ?? f.type ?? 'text',
+                      label: f.label ?? `Field ${index + 1}`,
+                      description: f.description,
+                      placeholder: f.placeholder,
+                      isRequired: Boolean(f.isRequired ?? f.required),
+                      displayOrder: index,
+                      options: f.options ? (typeof f.options === 'string' ? f.options : JSON.stringify(f.options)) : null
+                    }))
+                  }
+                }
+              }
+            }
+          : {})
       }
     })
 

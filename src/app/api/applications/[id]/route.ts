@@ -3,14 +3,15 @@ import { prisma } from '@/lib/prisma'
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params
   try {
     const body = await request.json()
     const { status, notes, reviewedBy } = body
 
     const application = await prisma.formSubmission.update({
-      where: { id: params.id },
+      where: { id: id },
       data: {
         status,
         reviewedAt: new Date(),
@@ -21,7 +22,7 @@ export async function PATCH(
     // Create status history
     await prisma.applicationStatusHistory.create({
       data: {
-        submissionId: params.id,
+        submissionId: id,
         status,
         notes,
         changedBy: reviewedBy

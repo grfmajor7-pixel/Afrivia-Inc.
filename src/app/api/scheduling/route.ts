@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const programId = searchParams.get('programId')
@@ -35,7 +35,8 @@ export async function POST(request: NextRequest) {
       maxClassCapacity,
       availableWeekdays,
       availableTimeRanges,
-      configuredBy
+      preferredClassShifts,
+      schedulingNotes
     } = body
 
     const settings = await prisma.programSchedulingSettings.create({
@@ -48,7 +49,8 @@ export async function POST(request: NextRequest) {
         maxClassCapacity: Number(maxClassCapacity),
         availableWeekdays: typeof availableWeekdays === 'string' ? availableWeekdays : JSON.stringify(availableWeekdays),
         availableTimeRanges: typeof availableTimeRanges === 'string' ? availableTimeRanges : JSON.stringify(availableTimeRanges),
-        configuredBy
+        preferredClassShifts: typeof preferredClassShifts === 'string' ? preferredClassShifts : JSON.stringify(preferredClassShifts ?? []),
+        schedulingNotes
       }
     })
 

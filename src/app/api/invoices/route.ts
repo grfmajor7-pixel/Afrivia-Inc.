@@ -12,17 +12,9 @@ export async function GET(request: NextRequest) {
     const invoices = await prisma.invoice.findMany({
       where,
       include: {
-        transaction: {
-          include: {
-            payment: {
-              include: {
-                formSubmission: true
-              }
-            }
-          }
-        }
+        items: true
       },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { issuedAt: 'desc' }
     })
 
     return NextResponse.json({ invoices })

@@ -17,15 +17,16 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { name, subject, category, content, variables } = body
+    const { name, subject, content, htmlContent, textContent, variables, isActive } = body
 
     const template = await prisma.emailTemplate.create({
       data: {
         name,
         subject,
-        category,
-        content,
-        variables: typeof variables === 'string' ? variables : JSON.stringify(variables)
+        htmlContent: htmlContent ?? content,
+        textContent,
+        variables: typeof variables === 'string' ? variables : JSON.stringify(variables ?? []),
+        isActive: isActive ?? true
       }
     })
 

@@ -224,7 +224,7 @@ export default function FormsPage() {
   )
 }
 
-function Switch({ id, defaultChecked, children }: { id: string, defaultChecked?: boolean, children: React.ReactNode }) {
+function Switch({ id, defaultChecked, children }: { id: string, defaultChecked?: boolean, children?: React.ReactNode }) {
   return (
     <div className="flex items-center space-x-2">
       <input
@@ -233,7 +233,7 @@ function Switch({ id, defaultChecked, children }: { id: string, defaultChecked?:
         defaultChecked={defaultChecked}
         className="h-4 w-4 rounded border-gray-300"
       />
-      <Label htmlFor={id}>{children}</Label>
+      {children && <Label htmlFor={id}>{children}</Label>}
     </div>
   )
 }

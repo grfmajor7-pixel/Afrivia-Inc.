@@ -38,7 +38,9 @@ export async function POST(request: NextRequest) {
       featuredImage,
       status,
       publishedAt,
-      authorId
+      author,
+      tags,
+      createdBy
     } = body
 
     const article = await prisma.article.create({
@@ -51,7 +53,9 @@ export async function POST(request: NextRequest) {
         featuredImage,
         status,
         publishedAt: publishedAt ? new Date(publishedAt) : new Date(),
-        authorId
+        author,
+        tags: typeof tags === 'string' ? tags : JSON.stringify(tags ?? []),
+        createdBy
       }
     })
 

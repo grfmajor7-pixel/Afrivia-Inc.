@@ -26,8 +26,8 @@ export async function generateInvoicePDF(invoice: any) {
 
       // Bill To
       doc.fontSize(12).text('Bill To:')
-      doc.fontSize(10).text(invoice.recipientName)
-      doc.text(invoice.recipientEmail)
+      doc.fontSize(10).text(invoice.applicantName)
+      doc.text(invoice.applicantEmail)
       doc.moveDown()
 
       // Description
@@ -36,7 +36,7 @@ export async function generateInvoicePDF(invoice: any) {
       doc.moveDown()
 
       // Amount
-      doc.fontSize(12).text(`Amount: ${invoice.currency} ${invoice.amount}`, { align: 'right' })
+      doc.fontSize(12).text(`Amount: ${invoice.currency} ${invoice.totalAmount}`, { align: 'right' })
       doc.moveDown()
 
       // Footer

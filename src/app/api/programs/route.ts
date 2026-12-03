@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
       where,
       include: {
         category: true,
-        form: true
+        forms: true
       },
       orderBy: { createdAt: 'desc' }
     })

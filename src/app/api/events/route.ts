@@ -11,9 +11,6 @@ export async function GET(request: NextRequest) {
 
     const events = await prisma.event.findMany({
       where,
-      include: {
-        program: true
-      },
       orderBy: { startDate: 'asc' }
     })
 
@@ -39,6 +36,7 @@ export async function POST(request: NextRequest) {
       status,
       programId,
       featuredImage,
+      coverImage,
       createdBy
     } = body
 
@@ -50,11 +48,11 @@ export async function POST(request: NextRequest) {
         venue,
         onlineMeetingLink,
         startDate: new Date(startDate),
-        endDate: endDate ? new Date(endDate) : null,
+        endDate: new Date(endDate ?? startDate),
         registrationCapacity: registrationCapacity ? Number(registrationCapacity) : null,
         status,
         programId,
-        featuredImage,
+        coverImage: coverImage ?? featuredImage,
         createdBy
       }
     })

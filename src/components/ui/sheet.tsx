@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { resolveAsChild } from "./as-child"
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 
@@ -11,7 +12,8 @@ function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
 }
 
-function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {
+function SheetTrigger({ asChild, ...rawProps }: SheetPrimitive.Trigger.Props & { asChild?: boolean }) {
+  const props = resolveAsChild(asChild, rawProps)
   return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />
 }
 

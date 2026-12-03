@@ -35,9 +35,7 @@ export async function POST(request: NextRequest) {
         action,
         entityType,
         entityId,
-        category,
-        severity: severity || 'Info',
-        details: typeof details === 'string' ? details : JSON.stringify(details)
+        changes: JSON.stringify({ category, severity: severity || 'Info', details })
       }
     })
 

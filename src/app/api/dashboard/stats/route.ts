@@ -23,8 +23,7 @@ export async function GET() {
       prisma.paymentSubmission.count({ where: { status: 'Awaiting Verification' } }),
       prisma.paymentSubmission.count({ where: { status: 'Verified' } }),
       prisma.financialTransaction.aggregate({
-        _sum: { amount: true },
-        where: { status: 'Completed' }
+        _sum: { amount: true }
       })
     ])
 

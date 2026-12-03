@@ -4,21 +4,14 @@ import { generateInvoicePDF } from '@/lib/pdf'
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params
   try {
     const invoice = await prisma.invoice.findUnique({
-      where: { id: params.id },
+      where: { id: id },
       include: {
-        transaction: {
-          include: {
-            payment: {
-              include: {
-                formSubmission: true
-              }
-            }
-          }
-        }
+        items: true
       }
     })
 
@@ -28,7 +21,7 @@ export async function GET(
 
     const pdfBuffer = await generateInvoicePDF(invoice)
 
-    return new NextResponse(pdfBuffer, {
+    return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': `attachment; filename="invoice-${invoice.invoiceNumber}.pdf"`

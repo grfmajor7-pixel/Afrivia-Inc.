@@ -14,11 +14,8 @@ export async function GET(request: NextRequest) {
     const applications = await prisma.formSubmission.findMany({
       where,
       include: {
-        form: {
-          include: {
-            program: true
-          }
-        },
+        form: true,
+        program: true,
         applicantAvailability: true
       },
       orderBy: { createdAt: 'desc' }
@@ -40,39 +37,65 @@ export async function POST(request: NextRequest) {
       applicantEmail,
       applicantPhone,
       answers,
-      paymentProof,
-      transactionId,
-      paymentAmount,
-      preferredDays,
-      preferredTime
+      preferredDays
     } = body
 
     // Generate reference number
-    const referenceNumber = `AFR-${new Date().getFullYear()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`
+    const referenceNumber = `AFR-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 11).toUpperCase()}`
+
+    const form = await prisma.form.findUnique({ where: { id: formId } })
+    if (!form) {
+      return NextResponse.json({ error: 'Form not found' }, { status: 404 })
+    }
+
+    // `answers` may be a JSON string or an object/array keyed by form field id
+    let parsedAnswers: Record<string, unknown> = {}
+    if (typeof answers === 'string') {
+      try { parsedAnswers = JSON.parse(answers) } catch { parsedAnswers = {} }
+    } else if (Array.isArray(answers)) {
+      for (const a of answers) {
+        if (a?.fieldId) parsedAnswers[a.fieldId] = a.answer
+      }
+    } else if (answers && typeof answers === 'object') {
+      parsedAnswers = answers
+    }
+
+    const validFields = await prisma.formField.findMany({
+      where: { id: { in: Object.keys(parsedAnswers) } },
+      select: { id: true }
+    })
 
     const submission = await prisma.formSubmission.create({
       data: {
         formId,
+        programId: form.programId,
         referenceNumber,
         applicantName,
         applicantEmail,
         applicantPhone,
-        answers: typeof answers === 'string' ? answers : JSON.stringify(answers),
-        paymentProof,
-        transactionId,
-        paymentAmount: paymentAmount ? Number(paymentAmount) : null,
-        status: 'Submitted'
+        status: 'Submitted',
+        answers: {
+          create: validFields.map(({ id: fieldId }) => {
+            const value = parsedAnswers[fieldId]
+            return {
+              fieldId,
+              answer: typeof value === 'string' ? value : JSON.stringify(value)
+            }
+          })
+        }
       }
     })
 
     // Create availability record if provided
-    if (preferredDays && preferredDays.length > 0) {
-      await prisma.applicantAvailability.create({
-        data: {
+    // `preferredDays` is a list of AvailabilityOption ids for the program
+    if (form.programId && Array.isArray(preferredDays) && preferredDays.length > 0) {
+      await prisma.applicantAvailability.createMany({
+        data: preferredDays.map((availabilityOptionId: string) => ({
           submissionId: submission.id,
-          preferredDays: typeof preferredDays === 'string' ? preferredDays : JSON.stringify(preferredDays),
-          preferredTime
-        }
+          programId: form.programId as string,
+          availabilityOptionId
+        })),
+        skipDuplicates: true
       })
     }
 

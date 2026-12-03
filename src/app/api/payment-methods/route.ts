@@ -26,7 +26,9 @@ export async function POST(request: NextRequest) {
       bankName,
       currency,
       instructions,
+      paymentInstructions,
       requiresTransactionRef,
+      requiresReference,
       requiresProof,
       isActive
     } = body
@@ -39,8 +41,8 @@ export async function POST(request: NextRequest) {
         accountHolder,
         bankName,
         currency,
-        instructions,
-        requiresTransactionRef,
+        paymentInstructions: paymentInstructions ?? instructions ?? '',
+        requiresReference: requiresReference ?? requiresTransactionRef,
         requiresProof,
         isActive: isActive ?? true
       }

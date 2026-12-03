@@ -12,13 +12,10 @@ export async function GET(request: NextRequest) {
     const payments = await prisma.paymentSubmission.findMany({
       where,
       include: {
-        formSubmission: {
+        submission: {
           include: {
-            form: {
-              include: {
-                program: true
-              }
-            }
+            form: true,
+            program: true
           }
         },
         verificationHistory: true
@@ -44,7 +41,7 @@ export async function POST(request: NextRequest) {
       transactionId,
       paymentDate,
       proofUrl,
-      verifiedBy
+      declaration
     } = body
 
     const payment = await prisma.paymentSubmission.create({
@@ -56,6 +53,7 @@ export async function POST(request: NextRequest) {
         transactionId,
         paymentDate: paymentDate ? new Date(paymentDate) : new Date(),
         proofUrl,
+        declaration: declaration ?? '',
         status: 'Awaiting Verification'
       }
     })

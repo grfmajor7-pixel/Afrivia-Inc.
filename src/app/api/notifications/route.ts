@@ -4,15 +4,6 @@ import { prisma } from '@/lib/prisma'
 export async function GET() {
   try {
     const notifications = await prisma.notification.findMany({
-      include: {
-        recipient: {
-          select: {
-            email: true,
-            firstName: true,
-            lastName: true
-          }
-        }
-      },
       orderBy: { createdAt: 'desc' },
       take: 50
     })
@@ -27,16 +18,16 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { recipientId, type, title, message, data } = body
+    const { userId, recipientId, type, title, message, link } = body
 
     const notification = await prisma.notification.create({
       data: {
-        recipientId,
+        userId: userId ?? recipientId,
         type,
         title,
         message,
-        data: typeof data === 'string' ? data : JSON.stringify(data),
-        read: false
+        link,
+        isRead: false
       }
     })
 

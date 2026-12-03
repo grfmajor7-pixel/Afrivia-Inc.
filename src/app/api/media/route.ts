@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma'
 export async function GET() {
   try {
     const media = await prisma.mediaAsset.findMany({
-      orderBy: { createdAt: 'desc' }
+      orderBy: { uploadedAt: 'desc' }
     })
 
     return NextResponse.json({ media })
@@ -17,15 +17,16 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { name, url, type, category, size, uploadedBy } = body
+    const { name, fileName, originalName, url, type, mimeType, category, size, fileSize, uploadedBy } = body
 
     const media = await prisma.mediaAsset.create({
       data: {
-        name,
+        fileName: fileName ?? name,
+        originalName: originalName ?? name,
+        mimeType: mimeType ?? type ?? 'application/octet-stream',
+        fileSize: Number(fileSize ?? size ?? 0),
         url,
-        type,
         category,
-        size,
         uploadedBy
       }
     })

@@ -3,28 +3,45 @@ import { prisma } from '@/lib/prisma'
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params
   try {
     const body = await request.json()
     const { verified, notes, verifiedBy } = body
 
+    const existing = await prisma.paymentSubmission.findUnique({
+      where: { id },
+      include: {
+        submission: { include: { program: true } },
+        paymentMethod: true
+      }
+    })
+
+    if (!existing) {
+      return NextResponse.json({ error: 'Payment not found' }, { status: 404 })
+    }
+
+    const newStatus = verified ? 'Verified' : 'Rejected'
+
     const payment = await prisma.paymentSubmission.update({
-      where: { id: params.id },
+      where: { id },
       data: {
-        status: verified ? 'Verified' : 'Rejected',
+        status: newStatus,
         verifiedAt: new Date(),
-        verifiedBy
+        verifiedBy,
+        ...(verified ? {} : { rejectionReason: notes })
       }
     })
 
     // Create verification history record
     await prisma.paymentVerificationHistory.create({
       data: {
-        paymentId: params.id,
+        paymentSubmissionId: id,
         verifiedBy,
-        status: verified ? 'Verified' : 'Rejected',
-        notes
+        previousStatus: existing.status,
+        newStatus,
+        notes: notes ?? ''
       }
     })
 
@@ -32,23 +49,38 @@ export async function PATCH(
     if (verified) {
       const transaction = await prisma.financialTransaction.create({
         data: {
-          paymentId: params.id,
+          paymentSubmissionId: id,
           amount: payment.amount,
           currency: payment.currency,
           transactionType: 'Payment Received',
-          status: 'Completed'
+          reference: payment.transactionId
         }
       })
 
+      const programName = existing.submission.program?.title ?? 'Program application'
+
       const invoice = await prisma.invoice.create({
         data: {
-          transactionId: transaction.id,
-          invoiceNumber: `INV-${new Date().getFullYear()}-${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
-          recipientName: payment.formSubmission.applicantName,
-          recipientEmail: payment.formSubmission.applicantEmail,
-          amount: payment.amount,
+          invoiceNumber: `INV-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+          applicantName: existing.submission.applicantName,
+          applicantEmail: existing.submission.applicantEmail,
+          referenceNumber: existing.submission.referenceNumber,
+          programName,
+          description: `Payment for ${programName}`,
+          totalAmount: payment.amount,
           currency: payment.currency,
-          status: 'Issued'
+          paymentMethod: existing.paymentMethod.name,
+          transactionRef: payment.transactionId,
+          status: 'Issued',
+          issuedBy: verifiedBy,
+          items: {
+            create: {
+              transactionId: transaction.id,
+              description: `Payment for ${programName}`,
+              amount: payment.amount,
+              currency: payment.currency
+            }
+          }
         }
       })
 

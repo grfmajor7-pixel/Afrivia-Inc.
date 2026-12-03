@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { resolveAsChild } from "./as-child"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 
@@ -11,7 +12,8 @@ function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
 
-function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
+function DialogTrigger({ asChild, ...rawProps }: DialogPrimitive.Trigger.Props & { asChild?: boolean }) {
+  const props = resolveAsChild(asChild, rawProps)
   return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
 }
 
