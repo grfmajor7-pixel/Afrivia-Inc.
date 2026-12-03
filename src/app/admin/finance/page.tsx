@@ -35,9 +35,6 @@ export default function FinancePage() {
       setLoading(false)
     }
   }
-  const [selectedPayment, setSelectedPayment] = useState<any>(null)
-  const [isVerifyDialogOpen, setIsVerifyDialogOpen] = useState(false)
-  const [verificationNotes, setVerificationNotes] = useState('')
 
   const stats = {
     total: payments.length,

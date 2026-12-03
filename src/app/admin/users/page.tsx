@@ -39,8 +39,6 @@ export default function UsersPage() {
       setLoading(false)
     }
   }
-  const [isRoleDialogOpen, setIsRoleDialogOpen] = useState(false)
-  const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState(false)
 
   return (
     <div className="space-y-6 p-6">

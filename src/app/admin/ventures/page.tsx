@@ -55,15 +55,6 @@ export default function VenturesPage() {
       console.error('Failed to save venture:', error)
     }
   }
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [editingVenture, setEditingVenture] = useState<any>(null)
-
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault()
-    // TODO: Implement save logic
-    setIsDialogOpen(false)
-    setEditingVenture(null)
-  }
 
   const handleEdit = (venture: any) => {
     setEditingVenture(venture)

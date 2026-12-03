@@ -31,9 +31,6 @@ export default function ApplicationsPage() {
       setLoading(false)
     }
   }
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [programFilter, setProgramFilter] = useState('all')
-  const [searchQuery, setSearchQuery] = useState('')
 
   const filteredApplications = applications.filter(app => {
     const matchesStatus = statusFilter === 'all' || app.status === statusFilter
