@@ -1,0 +1,1115 @@
+// AFRIVIA INC. - Database Schema (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// AUTHENTICATION & USER MANAGEMENT
+// ============================================
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  passwordHash      String
+  firstName         String?
+  lastName          String?
+  phoneNumber       String?
+  avatar            String?
+  isActive          Boolean   @default(true)
+  emailVerified     DateTime?
+  lastLoginAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  roles             UserRole[]
+  assignedPrograms  ProgramUserAssignment[]
+  applicationReviews ApplicationReview[]
+  auditLogs         AuditLog[]
+  notificationPreferences NotificationPreference[]
+  createdForms      Form[]
+  createdPrograms   Program[]
+  createdVentures   Venture[]
+  createdArticles   Article[]
+  createdEvents     Event[]
+  verificationHistory PaymentVerificationHistory[]
+  invoiceDeliveries InvoiceDeliveryRecord[]
+  classAssignments  ClassAssignment[]
+
+  @@index([email])
+  @@index([isActive])
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@index([isActive])
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  identifier  String   @unique
+  name        String
+  description String?
+  category    String
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  roles       RolePermission[]
+
+  @@index([category])
+  @@index([identifier])
+}
+
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String
+  roleId    String
+  assignedAt DateTime @default(now())
+  assignedBy String?
+
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  id           String   @id @default(cuid())
+  roleId       String
+  permissionId String
+  grantedAt    DateTime @default(now())
+
+  // Relations
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+}
+
+// ============================================
+// VENTURES
+// ============================================
+
+model Venture {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  logo            String?
+  coverImage      String?
+  industry        String
+  shortDescription String
+  fullDescription String
+  websiteUrl      String?
+  contactEmail    String?
+  contactPhone    String?
+  status          String   @default("Draft")
+  isFeatured      Boolean  @default(false)
+  displayOrder    Int      @default(0)
+  seoTitle        String?
+  seoDescription  String?
+  publishedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  createdBy       String
+  creator         User     @relation(fields: [createdBy], references: [id])
+
+  // Relations
+  gallery         VentureGallery[]
+  socialLinks     VentureSocialLink[]
+  category        VentureCategory? @relation(fields: [categoryId], references: [id])
+  categoryId      String?
+
+  @@index([slug])
+  @@index([status])
+  @@index([isFeatured])
+  @@index([displayOrder])
+}
+
+model VentureCategory {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  displayOrder Int      @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  ventures    Venture[]
+
+  @@index([displayOrder])
+}
+
+model VentureGallery {
+  id        String   @id @default(cuid())
+  ventureId String
+  imageUrl  String
+  caption   String?
+  displayOrder Int   @default(0)
+  createdAt DateTime @default(now())
+
+  // Relations
+  venture   Venture  @relation(fields: [ventureId], references: [id], onDelete: Cascade)
+
+  @@index([ventureId])
+}
+
+model VentureSocialLink {
+  id        String   @id @default(cuid())
+  ventureId String
+  platform  String
+  url       String
+  createdAt DateTime @default(now())
+
+  // Relations
+  venture   Venture  @relation(fields: [ventureId], references: [id], onDelete: Cascade)
+
+  @@index([ventureId])
+}
+
+// ============================================
+// PROGRAMS & INITIATIVES
+// ============================================
+
+model Program {
+  id                      String   @id @default(cuid())
+  title                   String
+  slug                    String   @unique
+  headline                String?
+  programType             String
+  category                ProgramCategory @relation(fields: [categoryId], references: [id])
+  categoryId              String
+  shortDescription        String
+  fullDescription         String
+  objectives              String   // JSON string in SQLite
+  targetAudience          String?
+  eligibilityRequirements String
+  benefits                String   // JSON string in SQLite
+  duration                String?
+  location                String?
+  deliveryMethod         String?
+  contactEmail            String?
+  contactPhone            String?
+  whatsappNumber          String?
+  
+  // Financial Information
+  tuitionFee              Float?
+  registrationFee         Float?
+  applicationFee          Float?
+  currency                String   @default("USD")
+  paymentInstructions     String?
+  
+  // Scheduling
+  publicationDate         DateTime?
+  registrationOpenDate    DateTime?
+  registrationCloseDate   DateTime?
+  programCommencementDate DateTime?
+  programCompletionDate   DateTime?
+  
+  // Application Configuration
+  applicationEnabled      Boolean  @default(false)
+  applicationFormId       String?
+  applicationLimit        Int?
+  enableFileUploads       Boolean  @default(false)
+  requiredDocuments       String   // JSON string in SQLite
+  confirmationMessage     String?
+  autoEmailNotifications  Boolean  @default(false)
+  
+  // Scheduling Configuration
+  maxDaysPerWeek          Int      @default(2)
+  weeklyTrainingHours     Int      @default(4)
+  sessionDuration         Int?
+  availableWeekdays       String   // JSON string in SQLite
+  availableTimeRanges     String   // JSON string in SQLite
+  maxClassCapacity        Int?
+  
+  // Publication
+  status                  String   @default("Draft")
+  isFeatured              Boolean  @default(false)
+  displayOrder            Int      @default(0)
+  seoTitle                String?
+  seoDescription          String?
+  publishedAt             DateTime?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  createdBy               String
+  creator                 User     @relation(fields: [createdBy], references: [id])
+
+  // Relations
+  media                   ProgramMedia[]
+  faqs                    ProgramFAQ[]
+  forms                   Form[]
+  paymentMethods          ProgramPaymentMethod[]
+  applications            FormSubmission[]
+  schedulingSettings      ProgramSchedulingSettings?
+  assignedUsers           ProgramUserAssignment[]
+  availabilityOptions     AvailabilityOption[]
+  applicantAvailability   ApplicantAvailability[]
+  classGroups             ClassGroup[]
+
+  @@index([slug])
+  @@index([status])
+  @@index([categoryId])
+  @@index([isFeatured])
+  @@index([displayOrder])
+  @@index([registrationOpenDate])
+  @@index([registrationCloseDate])
+}
+
+model ProgramCategory {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  displayOrder Int      @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  programs    Program[]
+
+  @@index([displayOrder])
+}
+
+model ProgramMedia {
+  id        String   @id @default(cuid())
+  programId String
+  mediaType String
+  url       String
+  caption   String?
+  displayOrder Int   @default(0)
+  createdAt DateTime @default(now())
+
+  // Relations
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@index([programId])
+}
+
+model ProgramFAQ {
+  id        String   @id @default(cuid())
+  programId String
+  question  String
+  answer    String
+  displayOrder Int   @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@index([programId])
+}
+
+model ProgramUserAssignment {
+  id        String   @id @default(cuid())
+  programId String
+  userId    String
+  role      String
+  assignedAt DateTime @default(now())
+  assignedBy String?
+
+  // Relations
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([programId, userId])
+  @@index([programId])
+  @@index([userId])
+}
+
+// ============================================
+// FORM BUILDER
+// ============================================
+
+model Form {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  formType        String
+  programId       String?
+  description     String?
+  submissionLimit Int?
+  openDate        DateTime?
+  closeDate       DateTime?
+  confirmationMessage String
+  allowGuestSubmissions Boolean @default(true)
+  status          String   @default("Draft")
+  version         Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  createdBy       String
+  creator         User     @relation(fields: [createdBy], references: [id])
+
+  // Relations
+  program         Program? @relation(fields: [programId], references: [id])
+  sections        FormSection[]
+  submissions     FormSubmission[]
+
+  @@index([slug])
+  @@index([formType])
+  @@index([status])
+  @@index([programId])
+}
+
+model FormSection {
+  id        String   @id @default(cuid())
+  formId    String
+  title     String?
+  description String?
+  displayOrder Int   @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  form      Form      @relation(fields: [formId], references: [id], onDelete: Cascade)
+  fields    FormField[]
+
+  @@index([formId])
+}
+
+model FormField {
+  id             String   @id @default(cuid())
+  sectionId      String
+  fieldType      String
+  label          String
+  description    String?
+  placeholder    String?
+  isRequired     Boolean  @default(false)
+  isReadOnly     Boolean  @default(false)
+  characterLimit Int?
+  validationRule String?
+  defaultValue   String?
+  displayOrder   Int      @default(0)
+  options        String?  // JSON string in SQLite
+  conditionalLogic String? // JSON string in SQLite
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  section        FormSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  answers        SubmissionAnswer[]
+
+  @@index([sectionId])
+}
+
+// ============================================
+// FORM SUBMISSIONS & APPLICATIONS
+// ============================================
+
+model FormSubmission {
+  id              String   @id @default(cuid())
+  formId          String
+  programId       String?
+  referenceNumber String   @unique
+  applicantName   String
+  applicantEmail  String
+  applicantPhone  String?
+  ipAddress       String?
+  userAgent       String?
+  submittedAt     DateTime @default(now())
+  status          String   @default("Submitted")
+  reviewedAt      DateTime?
+  reviewedBy      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  form            Form              @relation(fields: [formId], references: [id])
+  program         Program?          @relation(fields: [programId], references: [id])
+  answers         SubmissionAnswer[]
+  documents       ApplicationDocument[]
+  reviews         ApplicationReview[]
+  notes           ApplicationNote[]
+  statusHistory   ApplicationStatusHistory[]
+  paymentSubmission PaymentSubmission?
+  applicantAvailability ApplicantAvailability[]
+
+  @@index([formId])
+  @@index([programId])
+  @@index([referenceNumber])
+  @@index([status])
+  @@index([submittedAt])
+}
+
+model SubmissionAnswer {
+  id             String   @id @default(cuid())
+  submissionId   String
+  fieldId        String
+  answer         String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  submission     FormSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  field          FormField      @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, fieldId])
+  @@index([submissionId])
+  @@index([fieldId])
+}
+
+model ApplicationDocument {
+  id           String   @id @default(cuid())
+  submissionId String
+  documentType String
+  fileName     String
+  fileUrl      String
+  fileSize     Int
+  mimeType     String
+  uploadedAt   DateTime @default(now())
+
+  // Relations
+  submission   FormSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+}
+
+model ApplicationReview {
+  id           String   @id @default(cuid())
+  submissionId String
+  reviewerId   String
+  rating       Int?
+  comments     String
+  recommendation String?
+  reviewedAt   DateTime @default(now())
+
+  // Relations
+  submission   FormSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewer     User           @relation(fields: [reviewerId], references: [id])
+
+  @@index([submissionId])
+  @@index([reviewerId])
+}
+
+model ApplicationNote {
+  id           String   @id @default(cuid())
+  submissionId String
+  authorId     String
+  note         String
+  isInternal   Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  // Relations
+  submission   FormSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+}
+
+model ApplicationStatusHistory {
+  id           String   @id @default(cuid())
+  submissionId String
+  status       String
+  changedBy    String?
+  changedAt    DateTime @default(now())
+  notes        String?
+
+  // Relations
+  submission   FormSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+  @@index([changedAt])
+}
+
+// ============================================
+// PAYMENT & FINANCE
+// ============================================
+
+model PaymentMethod {
+  id                String   @id @default(cuid())
+  name              String
+  provider          String
+  accountNumber     String
+  accountHolder     String?
+  bankName          String?
+  currency          String   @default("USD")
+  paymentInstructions String
+  requiresReference Boolean  @default(true)
+  requiresProof     Boolean  @default(true)
+  isActive          Boolean  @default(true)
+  displayOrder      Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  programAssignments ProgramPaymentMethod[]
+  paymentSubmissions PaymentSubmission[]
+
+  @@index([isActive])
+  @@index([displayOrder])
+}
+
+model ProgramPaymentMethod {
+  id             String   @id @default(cuid())
+  programId      String
+  paymentMethodId String
+  isActive       Boolean  @default(true)
+  displayOrder   Int      @default(0)
+  assignedAt     DateTime @default(now())
+
+  // Relations
+  program        Program       @relation(fields: [programId], references: [id], onDelete: Cascade)
+  paymentMethod  PaymentMethod @relation(fields: [paymentMethodId], references: [id], onDelete: Cascade)
+
+  @@unique([programId, paymentMethodId])
+  @@index([programId])
+  @@index([paymentMethodId])
+}
+
+model PaymentSubmission {
+  id              String   @id @default(cuid())
+  submissionId    String   @unique
+  paymentMethodId String
+  amount          Float
+  currency        String
+  transactionId   String
+  paymentDate     DateTime
+  paymentTime     String?
+  proofUrl        String
+  declaration     String
+  status          String   @default("AwaitingVerification")
+  verifiedAt      DateTime?
+  verifiedBy      String?
+  rejectionReason String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  submission      FormSubmission     @relation(fields: [submissionId], references: [id])
+  paymentMethod   PaymentMethod      @relation(fields: [paymentMethodId], references: [id])
+  verificationHistory PaymentVerificationHistory[]
+  financialTransaction FinancialTransaction?
+
+  @@index([submissionId])
+  @@index([paymentMethodId])
+  @@index([status])
+  @@index([transactionId])
+}
+
+model PaymentVerificationHistory {
+  id                String   @id @default(cuid())
+  paymentSubmissionId String
+  verifiedBy        String
+  previousStatus    String
+  newStatus         String
+  notes             String
+  verifiedAt        DateTime @default(now())
+
+  // Relations
+  paymentSubmission PaymentSubmission @relation(fields: [paymentSubmissionId], references: [id], onDelete: Cascade)
+  verifier          User     @relation(fields: [verifiedBy], references: [id])
+
+  @@index([paymentSubmissionId])
+  @@index([verifiedAt])
+}
+
+model FinancialTransaction {
+  id                String   @id @default(cuid())
+  paymentSubmissionId String   @unique
+  amount            Float
+  currency          String
+  transactionDate   DateTime @default(now())
+  transactionType   String
+  reference         String
+  notes             String?
+  createdAt         DateTime @default(now())
+
+  // Relations
+  paymentSubmission PaymentSubmission @relation(fields: [paymentSubmissionId], references: [id])
+  invoiceItems      InvoiceItem[]
+
+  @@index([transactionDate])
+  @@index([transactionType])
+}
+
+model Invoice {
+  id              String   @id @default(cuid())
+  invoiceNumber   String   @unique
+  applicantName   String
+  applicantEmail  String
+  referenceNumber String
+  programName     String
+  description     String
+  totalAmount     Float
+  currency        String
+  paymentMethod   String
+  transactionRef  String
+  status          String   @default("Issued")
+  issuedAt        DateTime @default(now())
+  issuedBy        String?
+
+  // Relations
+  items           InvoiceItem[]
+  deliveryRecords InvoiceDeliveryRecord[]
+
+  @@index([invoiceNumber])
+  @@index([referenceNumber])
+  @@index([status])
+  @@index([issuedAt])
+}
+
+model InvoiceItem {
+  id                String   @id @default(cuid())
+  invoiceId         String
+  transactionId     String
+  description       String
+  amount            Float
+  currency          String
+
+  // Relations
+  invoice           Invoice             @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  financialTransaction FinancialTransaction @relation(fields: [transactionId], references: [id])
+
+  @@index([invoiceId])
+  @@index([transactionId])
+}
+
+model InvoiceDeliveryRecord {
+  id              String   @id @default(cuid())
+  invoiceId       String
+  deliveryChannel String
+  deliveredAt     DateTime?
+  deliveredBy     String?
+  status          String   @default("Pending")
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  invoice         Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  staff           User?   @relation(fields: [deliveredBy], references: [id])
+
+  @@index([invoiceId])
+  @@index([deliveryChannel])
+  @@index([status])
+}
+
+// ============================================
+// SCHEDULING
+// ============================================
+
+model ProgramSchedulingSettings {
+  id                   String   @id @default(cuid())
+  programId            String   @unique
+  maxDaysPerWeek       Int      @default(2)
+  weeklyTrainingHours  Int      @default(4)
+  sessionDuration      Int?
+  numberOfSessions     Int?
+  availableWeekdays    String   // JSON string in SQLite
+  availableTimeRanges  String   // JSON string in SQLite
+  preferredClassShifts String   // JSON string in SQLite
+  maxClassCapacity     Int?
+  schedulingNotes      String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  // Relations
+  program              Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@index([programId])
+}
+
+model AvailabilityOption {
+  id        String   @id @default(cuid())
+  programId String
+  optionType String
+  label     String
+  value     String
+  isActive  Boolean  @default(true)
+  displayOrder Int   @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  program   Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+  applicantAvailability ApplicantAvailability[]
+
+  @@index([programId])
+  @@index([optionType])
+}
+
+model ApplicantAvailability {
+  id               String   @id @default(cuid())
+  submissionId     String
+  programId        String
+  availabilityOptionId String
+  createdAt        DateTime @default(now())
+
+  // Relations
+  submission       FormSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  program          Program        @relation(fields: [programId], references: [id], onDelete: Cascade)
+  availabilityOption AvailabilityOption @relation(fields: [availabilityOptionId], references: [id])
+
+  @@unique([submissionId, availabilityOptionId])
+  @@index([submissionId])
+  @@index([programId])
+}
+
+model ClassGroup {
+  id              String   @id @default(cuid())
+  programId       String
+  name            String
+  dayOfWeek       String
+  timeSlot        String
+  capacity        Int
+  enrolledCount   Int      @default(0)
+  startDate       DateTime
+  endDate         DateTime
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  program         Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  assignments     ClassAssignment[]
+
+  @@index([programId])
+  @@index([isActive])
+}
+
+model ClassAssignment {
+  id          String   @id @default(cuid())
+  classGroupId String
+  submissionId String
+  assignedAt  DateTime @default(now())
+  assignedBy  String?
+
+  // Relations
+  classGroup  ClassGroup     @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  staff       User?          @relation(fields: [assignedBy], references: [id])
+
+  @@unique([classGroupId, submissionId])
+  @@index([classGroupId])
+}
+
+// ============================================
+// EVENTS
+// ============================================
+
+model Event {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  description     String
+  coverImage      String?
+  venue           String?
+  onlineMeetingLink String?
+  startDate       DateTime
+  endDate         DateTime
+  registrationRequired Boolean @default(false)
+  registrationCapacity Int?
+  formId          String?
+  status          String   @default("Draft")
+  isFeatured      Boolean  @default(false)
+  programId       String?
+  seoTitle        String?
+  seoDescription  String?
+  publishedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  createdBy       String
+  creator         User     @relation(fields: [createdBy], references: [id])
+
+  // Relations
+  gallery         EventGallery[]
+  registrations   EventRegistration[]
+
+  @@index([slug])
+  @@index([status])
+  @@index([startDate])
+  @@index([endDate])
+}
+
+model EventGallery {
+  id        String   @id @default(cuid())
+  eventId   String
+  imageUrl  String
+  caption   String?
+  displayOrder Int   @default(0)
+  createdAt DateTime @default(now())
+
+  // Relations
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}
+
+model EventRegistration {
+  id         String   @id @default(cuid())
+  eventId    String
+  formSubmissionId String?
+  name       String
+  email      String
+  phone      String?
+  registeredAt DateTime @default(now())
+
+  // Relations
+  event      Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@index([registeredAt])
+}
+
+// ============================================
+// NEWS & ARTICLES
+// ============================================
+
+model Article {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  featuredImage   String?
+  author          String
+  category        ArticleCategory @relation(fields: [categoryId], references: [id])
+  categoryId      String
+  summary         String
+  content         String
+  seoTitle        String?
+  seoDescription  String?
+  tags            String   // JSON string in SQLite
+  status          String   @default("Draft")
+  isFeatured      Boolean  @default(false)
+  publishedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  createdBy       String
+  creator         User     @relation(fields: [createdBy], references: [id])
+
+  // Relations
+  gallery         ArticleGallery[]
+
+  @@index([slug])
+  @@index([status])
+  @@index([categoryId])
+  @@index([publishedAt])
+  @@index([isFeatured])
+}
+
+model ArticleCategory {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  displayOrder Int      @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  articles    Article[]
+
+  @@index([displayOrder])
+}
+
+model ArticleGallery {
+  id        String   @id @default(cuid())
+  articleId String
+  imageUrl  String
+  caption   String?
+  displayOrder Int   @default(0)
+  createdAt DateTime @default(now())
+
+  // Relations
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([articleId])
+}
+
+// ============================================
+// MEDIA LIBRARY
+// ============================================
+
+model MediaAsset {
+  id          String   @id @default(cuid())
+  fileName    String
+  originalName String
+  mimeType    String
+  fileSize    Int
+  url         String
+  storageProvider String @default("local")
+  category    String?
+  altText     String?
+  caption     String?
+  width       Int?
+  height      Int?
+  isPrivate   Boolean  @default(false)
+  uploadedBy  String?
+  uploadedAt  DateTime @default(now())
+
+  @@index([category])
+  @@index([isPrivate])
+  @@index([uploadedAt])
+}
+
+// ============================================
+// CONTACT & ENQUIRIES
+// ============================================
+
+model ContactEnquiry {
+  id          String   @id @default(cuid())
+  name        String
+  email       String
+  phone       String?
+  category    String
+  subject     String
+  message     String
+  ipAddress   String?
+  userAgent   String?
+  status      String   @default("New")
+  respondedAt DateTime?
+  respondedBy String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+  @@index([category])
+  @@index([createdAt])
+}
+
+// ============================================
+// NOTIFICATIONS
+// ============================================
+
+model Notification {
+  id          String   @id @default(cuid())
+  userId      String?
+  type        String
+  title       String
+  message     String
+  link        String?
+  isRead      Boolean  @default(false)
+  readAt      DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([createdAt])
+}
+
+model NotificationPreference {
+  id              String   @id @default(cuid())
+  userId          String
+  notificationType String
+  emailEnabled    Boolean  @default(true)
+  inAppEnabled    Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, notificationType])
+  @@index([userId])
+}
+
+model EmailTemplate {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  subject     String
+  htmlContent String
+  textContent String?
+  variables   String   // JSON string in SQLite
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+// ============================================
+// AUDIT LOGS
+// ============================================
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  action      String
+  entityType  String
+  entityId    String?
+  changes     String?  // JSON string in SQLite
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  user        User?    @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([entityType])
+  @@index([entityId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+// ============================================
+// SITE SETTINGS
+// ============================================
+
+model SiteSettings {
+  id              String   @id @default(cuid())
+  key             String   @unique
+  value           String
+  description     String?
+  category        String?
+  updatedAt       DateTime @updatedAt
+
+  @@index([category])
+}
+
+model NavigationItem {
+  id          String   @id @default(cuid())
+  label       String
+  url         String
+  order       Int      @default(0)
+  parentId    String?
+  isActive    Boolean  @default(true)
+  isNewTab    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([order])
+  @@index([isActive])
+}
+
+// ============================================
+// TEAM & LEADERSHIP
+// ============================================
+
+model TeamMember {
+  id                String   @id @default(cuid())
+  name              String
+  position          String
+  biography         String
+  photograph        String?
+  linkedInUrl       String?
+  otherSocialLinks  String?  // JSON string in SQLite
+  displayOrder      Int      @default(0)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([displayOrder])
+}

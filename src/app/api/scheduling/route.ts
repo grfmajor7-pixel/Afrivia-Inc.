@@ -1,0 +1,60 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
+
+export async function GET() {
+  try {
+    const { searchParams } = new URL(request.url)
+    const programId = searchParams.get('programId')
+
+    const where: any = {}
+    if (programId) where.programId = programId
+
+    const settings = await prisma.programSchedulingSettings.findMany({
+      where,
+      include: {
+        program: true
+      }
+    })
+
+    return NextResponse.json({ settings })
+  } catch (error) {
+    console.error('Scheduling settings fetch error:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const {
+      programId,
+      maxDaysPerWeek,
+      weeklyTrainingHours,
+      sessionDuration,
+      numberOfSessions,
+      maxClassCapacity,
+      availableWeekdays,
+      availableTimeRanges,
+      configuredBy
+    } = body
+
+    const settings = await prisma.programSchedulingSettings.create({
+      data: {
+        programId,
+        maxDaysPerWeek: Number(maxDaysPerWeek),
+        weeklyTrainingHours: Number(weeklyTrainingHours),
+        sessionDuration: Number(sessionDuration),
+        numberOfSessions: Number(numberOfSessions),
+        maxClassCapacity: Number(maxClassCapacity),
+        availableWeekdays: typeof availableWeekdays === 'string' ? availableWeekdays : JSON.stringify(availableWeekdays),
+        availableTimeRanges: typeof availableTimeRanges === 'string' ? availableTimeRanges : JSON.stringify(availableTimeRanges),
+        configuredBy
+      }
+    })
+
+    return NextResponse.json({ settings }, { status: 201 })
+  } catch (error) {
+    console.error('Scheduling settings creation error:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
