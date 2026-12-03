@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
+import { auth } from '@/lib/auth'
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -9,22 +9,21 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  // Skip middleware for login pages
-  if (pathname === '/api/auth/login' || pathname === '/admin/login' || pathname === '/admin/forgot' || pathname === '/admin/reset') {
+  // Skip middleware for NextAuth and login pages
+  if (pathname.startsWith('/api/auth') || pathname === '/admin/login' || pathname === '/admin/forgot' || pathname === '/admin/reset') {
     return NextResponse.next()
   }
 
   // Check for admin routes
-  if (pathname.startsWith('/admin') || pathname.startsWith('/api')) {
-    const session = request.cookies.get('session')
-
+  if (pathname.startsWith('/admin')) {
+    const session = await auth()
+    
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.redirect(new URL('/admin/login', request.url))
     }
-
-    // TODO: Validate session and check permissions
   }
 
+  // For API routes, we'll check auth at the route level
   return NextResponse.next()
 }
 
