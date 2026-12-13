@@ -5,7 +5,7 @@ import Link from 'next/link'
 
 type Stats = {
   publishedPrograms: number; activePrograms: number; openApplications: number; totalApplications: number; newApplications: number
-  publishedVentures: number; upcomingEvents: number; recentEnquiries: number; totalRevenue: number | null
+  publishedVentures: number; upcomingEvents: number; recentEnquiries: number; totalRevenue: string | null
   recentActivity: { id: string; action: string; entityType: string; createdAt: string; user: { email: string } | null }[]
 }
 
@@ -27,7 +27,7 @@ export default function AdminDashboardPage() {
       <h1 className="text-2xl font-semibold">Dashboard</h1>
       <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
         {tiles.map(([label, n, href]) => <Link key={label} href={href} className="border-l-2 border-emerald-700 pl-3"><div className="text-3xl font-semibold">{n}</div><div className="text-sm text-muted-foreground">{label}</div></Link>)}
-        {stats.totalRevenue !== null && <Link href="/admin/finance" className="border-l-2 border-amber-500 pl-3"><div className="text-3xl font-semibold">{stats.totalRevenue.toFixed(2)}</div><div className="text-sm text-muted-foreground">Verified revenue (all programs, as recorded)</div></Link>}
+        {stats.totalRevenue !== null && <Link href="/admin/finance" className="border-l-2 border-amber-500 pl-3"><div className="text-3xl font-semibold">{stats.totalRevenue}</div><div className="text-sm text-muted-foreground">Verified revenue (all programs, as recorded)</div></Link>}
       </div>
       {stats.recentActivity.length > 0 && (
         <section><h2 className="mb-2 font-medium">Recent administrative activity</h2>
