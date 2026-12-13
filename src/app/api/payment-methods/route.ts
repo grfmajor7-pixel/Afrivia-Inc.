@@ -1,6 +1,22 @@
 import { deny } from '@/lib/guard'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { z } from 'zod'
+
+export const methodSchema = z.object({
+  name: z.string().min(1).max(200),
+  provider: z.string().min(1).max(200).optional(),
+  accountNumber: z.string().min(1).max(200).optional(),
+  accountHolder: z.string().min(1).max(200).optional(),
+  bankName: z.string().min(1).max(200).optional(),
+  currency: z.string().min(3).max(3).optional(),
+  instructions: z.string().optional(),
+  paymentInstructions: z.string().optional(),
+  requiresTransactionRef: z.boolean().optional(),
+  requiresReference: z.boolean().optional(),
+  requiresProof: z.boolean().optional(),
+  isActive: z.boolean().optional()
+})
 
 export async function GET() {
   const denied = await deny()

@@ -45,3 +45,8 @@ export async function getFileFromS3(key: string) {
   const response = await s3Client.send(command)
   return response.Body
 }
+
+// Aliases for compatibility with existing code
+export const getPrivate = getFileFromS3
+export const putPrivate = uploadFileToS3
+export const deletePrivate = deleteFileFromS3
