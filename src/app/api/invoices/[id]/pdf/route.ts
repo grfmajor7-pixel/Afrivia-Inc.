@@ -1,3 +1,4 @@
+import { deny } from '@/lib/guard'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { generateInvoicePDF } from '@/lib/pdf'
@@ -6,6 +7,8 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await deny()
+  if (denied) return denied
   const { id } = await params
   try {
     const invoice = await prisma.invoice.findUnique({

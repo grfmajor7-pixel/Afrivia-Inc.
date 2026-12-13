@@ -24,7 +24,7 @@ export async function uploadFileToS3(
   })
 
   await s3Client.send(command)
-  return `${process.env.CLOUDFLARE_R2_ENDPOINT}/${BUCKET_NAME}/${key}`
+  return `/api/files/${key}`
 }
 
 export async function deleteFileFromS3(key: string) {

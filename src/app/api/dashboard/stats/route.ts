@@ -1,7 +1,10 @@
+import { deny } from '@/lib/guard'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
 export async function GET() {
+  const denied = await deny()
+  if (denied) return denied
   try {
     const [
       totalPrograms,
@@ -20,7 +23,7 @@ export async function GET() {
       prisma.formSubmission.count({ where: { status: 'Submitted' } }),
       prisma.formSubmission.count({ where: { status: 'Accepted' } }),
       prisma.venture.count({ where: { status: 'Published' } }),
-      prisma.paymentSubmission.count({ where: { status: 'Awaiting Verification' } }),
+      prisma.paymentSubmission.count({ where: { status: { in: ['Awaiting Verification', 'AwaitingVerification'] } } }),
       prisma.paymentSubmission.count({ where: { status: 'Verified' } }),
       prisma.financialTransaction.aggregate({
         _sum: { amount: true }
@@ -37,7 +40,7 @@ export async function GET() {
         totalVentures,
         pendingPayments,
         verifiedPayments,
-        totalRevenue: totalRevenue._sum.amount || 0
+        totalRevenue: (await prisma.paymentSubmission.groupBy({ by: ['currency'], where: { status: 'Verified' }, _sum: { amount: true } })).map(r => `${(r._sum.amount ?? 0).toLocaleString()} ${r.currency}`).join(', ')
       }
     })
   } catch (error) {

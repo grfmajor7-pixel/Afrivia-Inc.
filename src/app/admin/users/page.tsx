@@ -1,238 +1,91 @@
 'use client'
-
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Badge } from '@/components/ui/badge'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Plus, Edit, Trash2, Shield, Key } from 'lucide-react'
+
+const box = 'rounded-md border bg-background p-2'
 
 export default function UsersPage() {
-  const [roles, setRoles] = useState<any[]>([])
-  const [users, setUsers] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [isRoleDialogOpen, setIsRoleDialogOpen] = useState(false)
-  const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState(false)
+  const [data, setData] = useState<{ users: any[]; roles: any[]; permissions: any[] }>()
+  const [editing, setEditing] = useState<any>(null)
+  const [search, setSearch] = useState('')
+  const [message, setMessage] = useState('')
+  const [version, setVersion] = useState(0)
+  const [status, setStatus] = useState('')
+  const [role, setRole] = useState('')
+  const [page, setPage] = useState(0)
 
   useEffect(() => {
-    fetchData()
-  }, [])
+    const get = (u: string) => fetch(u).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error); return d })
+    Promise.all([get('/api/users'), get('/api/roles'), get('/api/permissions')])
+      .then(([u, r, p]) => setData({ users: u.users, roles: r.roles, permissions: p.permissions }))
+      .catch(e => setMessage(e.message))
+  }, [version])
 
-  const fetchData = async () => {
-    try {
-      const [usersRes, rolesRes] = await Promise.all([
-        fetch('/api/users'),
-        fetch('/api/roles')
-      ])
-      const usersData = await usersRes.json()
-      const rolesData = await rolesRes.json()
-      setUsers(usersData.users || [])
-      setRoles(rolesData.roles || [])
-    } catch (error) {
-      console.error('Failed to fetch data:', error)
-    } finally {
-      setLoading(false)
-    }
+  async function send(url: string, method: string, body?: object) {
+    const res = await fetch(url, { method, body: body && JSON.stringify(body) })
+    setMessage(res.ok ? 'Saved' : (await res.json()).error)
+    if (res.ok) { setEditing(null); setVersion(v => v + 1) }
   }
+
+  if (!data) return <p className="p-6" role="status">{message || 'Loading…'}</p>
+
+  function saveUser(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    const roleIds = f.getAll('roleIds') as string[]
+    const before: string[] = editing.roles?.map((r: any) => r.roleId) ?? []
+    const changed = [...roleIds].sort().join() !== [...before].sort().join()
+    send(editing.id ? '/api/users/' + editing.id : '/api/users', editing.id ? 'PATCH' : 'POST', {
+      email: f.get('email'), firstName: f.get('firstName'), lastName: f.get('lastName'),
+      password: f.get('password') || undefined, roleIds: changed ? roleIds : undefined,
+    })
+  }
+
+  const matches = data.users.filter(u => `${u.firstName} ${u.lastName} ${u.email}`.toLowerCase().includes(search.toLowerCase())
+    && (!status || String(u.isActive) === status) && (!role || u.roles.some((r: any) => r.roleId === role)))
+  const last = Math.max(0, Math.ceil(matches.length / 20) - 1)
+  const current = Math.min(page, last)
+  const shown = matches.slice(current * 20, current * 20 + 20)
 
   return (
     <div className="space-y-6 p-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Users & Roles</h1>
-        <p className="text-muted-foreground">
-          Manage user accounts, roles, and permissions
-        </p>
+      <h1 className="text-3xl font-bold">Users & Roles</h1>
+      {message && <p role="status">{message}</p>}
+      <div className="flex gap-2">
+        <input className={box} placeholder="Search users" value={search} onChange={e => setSearch(e.target.value)} />
+        <select aria-label="Status" className={box} value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option value="true">Active</option><option value="false">Inactive</option></select>
+        <select aria-label="Role" className={box} value={role} onChange={e => setRole(e.target.value)}><option value="">All roles</option>{data.roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
+        <Button onClick={() => setEditing({})}>Add user</Button>
       </div>
-
-      <Tabs defaultValue="users" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="users">Users</TabsTrigger>
-          <TabsTrigger value="roles">Roles</TabsTrigger>
-          <TabsTrigger value="permissions">Permissions</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="users" className="space-y-6 mt-6">
-          <div className="flex justify-between">
-            <h2 className="text-xl font-semibold">User Accounts</h2>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add User
-            </Button>
+      {editing && (
+        <form key={editing.id ?? 'new'} onSubmit={saveUser} className="grid max-w-xl gap-2 rounded-lg border p-4">
+          {['firstName', 'lastName', 'email'].map(n => <input key={n} name={n} type={n === 'email' ? 'email' : 'text'} placeholder={n} defaultValue={editing[n] ?? ''} required={n === 'email'} className={box} />)}
+          <input name="password" type="password" minLength={8} required={!editing.id} placeholder={editing.id ? 'New password (optional)' : 'Password'} autoComplete="new-password" className={box} />
+          {data.roles.map(r => <label key={r.id}><input type="checkbox" name="roleIds" value={r.id} defaultChecked={editing.roles?.some((x: any) => x.roleId === r.id)} /> {r.name}</label>)}
+          <div className="flex gap-2"><Button type="submit">Save</Button><Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancel</Button></div>
+        </form>
+      )}
+      {shown.map(u => (
+        <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
+          <span>{u.firstName} {u.lastName} · {u.email} · {u.roles.map((r: any) => r.role.name).join(', ') || 'No role'} · {u.isActive ? 'Active' : 'Inactive'}</span>
+          <span className="flex gap-2">
+            <Button variant="outline" onClick={() => setEditing(u)}>Edit</Button>
+            <Button variant="outline" onClick={() => send('/api/users/' + u.id, 'PATCH', { email: u.email, isActive: !u.isActive })}>{u.isActive ? 'Deactivate' : 'Activate'}</Button>
+            <Button variant="outline" onClick={() => window.confirm('Permanently delete this user?') && send('/api/users/' + u.id, 'DELETE')}>Delete</Button>
+          </span>
+        </div>
+      ))}
+      <div className="flex items-center gap-2"><Button variant="outline" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</Button><span>Page {current + 1} of {last + 1}</span><Button variant="outline" disabled={current === last} onClick={() => setPage(current + 1)}>Next</Button></div>
+      <h2 className="text-xl font-bold">Role permissions</h2>
+      {data.roles.map(r => (
+        <form key={r.id + version} className="rounded-lg border p-4" onSubmit={e => { e.preventDefault(); send('/api/roles/' + r.id, 'PUT', { permissionIds: new FormData(e.currentTarget).getAll('p') }) }}>
+          <h3 className="font-semibold">{r.name}</h3>
+          <div className="my-2 flex flex-wrap gap-3">
+            {data.permissions.map(p => <label key={p.id}><input type="checkbox" name="p" value={p.id} defaultChecked={r.permissions?.some((x: any) => x.permissionId === p.id)} /> {p.identifier}</label>)}
           </div>
-
-          <Card>
-            <CardContent className="pt-6">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Roles</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {users.map((user) => (
-                    <TableRow key={user.id}>
-                      <TableCell className="font-medium">{user.name}</TableCell>
-                      <TableCell>{user.email}</TableCell>
-                      <TableCell>
-                        {user.roles.map((role, i) => (
-                          <Badge key={i} variant="outline" className="mr-1">{role}</Badge>
-                        ))}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={user.isActive ? 'default' : 'secondary'}>
-                          {user.isActive ? 'Active' : 'Inactive'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button size="icon" variant="ghost">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="roles" className="space-y-6 mt-6">
-          <div className="flex justify-between">
-            <h2 className="text-xl font-semibold">Roles</h2>
-            <Dialog open={isRoleDialogOpen} onOpenChange={setIsRoleDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create Role
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Create New Role</DialogTitle>
-                </DialogHeader>
-                <form className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="roleName">Role Name</Label>
-                    <Input id="roleName" placeholder="e.g., Program Manager" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="roleDescription">Description</Label>
-                    <Textarea id="roleDescription" rows={3} />
-                  </div>
-                  <div className="flex justify-end gap-2">
-                    <Button variant="outline" onClick={() => setIsRoleDialogOpen(false)}>Cancel</Button>
-                    <Button>Create Role</Button>
-                  </div>
-                </form>
-              </DialogContent>
-            </Dialog>
-          </div>
-
-          <Card>
-            <CardContent className="pt-6">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Role Name</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Users</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {roles.map((role) => (
-                    <TableRow key={role.id}>
-                      <TableCell className="font-medium flex items-center gap-2">
-                        <Shield className="h-4 w-4 text-muted-foreground" />
-                        {role.name}
-                      </TableCell>
-                      <TableCell>{role.description}</TableCell>
-                      <TableCell>{role.users}</TableCell>
-                      <TableCell>
-                        <Badge variant={role.isActive ? 'default' : 'secondary'}>
-                          {role.isActive ? 'Active' : 'Inactive'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button size="icon" variant="ghost">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="permissions" className="space-y-6 mt-6">
-          <div className="flex justify-between">
-            <h2 className="text-xl font-semibold">Permissions</h2>
-            <Dialog open={isPermissionDialogOpen} onOpenChange={setIsPermissionDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create Permission
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Create New Permission</DialogTitle>
-                </DialogHeader>
-                <form className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="permIdentifier">Permission Identifier</Label>
-                    <Input id="permIdentifier" placeholder="e.g., programs.create" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="permName">Permission Name</Label>
-                    <Input id="permName" placeholder="e.g., Create Programs" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="permCategory">Category</Label>
-                    <Input id="permCategory" placeholder="e.g., Programs" />
-                  </div>
-                  <div className="flex justify-end gap-2">
-                    <Button variant="outline" onClick={() => setIsPermissionDialogOpen(false)}>Cancel</Button>
-                    <Button>Create Permission</Button>
-                  </div>
-                </form>
-              </DialogContent>
-            </Dialog>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Permission Registry</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {['Programs', 'Forms', 'Applications', 'Finance', 'Users', 'Settings'].map(category => (
-                  <div key={category}>
-                    <h3 className="font-semibold mb-2">{category}</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                      {['view', 'create', 'edit', 'delete', 'publish'].map(perm => (
-                        <Badge key={perm} variant="outline">{category.toLowerCase()}.{perm}</Badge>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+          <Button type="submit">Save permissions</Button>
+        </form>
+      ))}
     </div>
   )
 }

@@ -1,5 +1,9 @@
 'use client'
 
+import { ExtraQuestions } from '@/components/extra-questions'
+
+import { useParams } from 'next/navigation'
+
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -12,7 +16,10 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { CheckCircle2, Upload, AlertCircle } from 'lucide-react'
 
-export default function ApplicationPage({ params }: { params: { slug: string } }) {
+export default function ApplicationPage() {
+  const { slug } = useParams<{ slug: string }>()
+  const [reference, setReference] = useState('')
+  const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [formData, setFormData] = useState({
@@ -38,11 +45,23 @@ export default function ApplicationPage({ params }: { params: { slug: string } }
     e.preventDefault()
     setIsSubmitting(true)
 
-    // Simulate submission
-    await new Promise(resolve => setTimeout(resolve, 2000))
-
-    setIsSubmitting(false)
-    setSubmitted(true)
+    setError('')
+    const extra = Object.fromEntries([...new FormData(e.target as HTMLFormElement)].filter(([k]) => k.startsWith('q:')).map(([k, v]) => [k.slice(2), v]))
+    try {
+      const found = await (await fetch('/api/public/programs?slug=' + encodeURIComponent(slug))).json()
+      const formId = found.programs?.[0]?.forms?.[0]?.id
+      if (!formId) throw new Error('This program is not accepting applications yet.')
+      const { fullName, email, phone, ...details } = formData
+      const res = await fetch('/api/applications', { method: 'POST', body: JSON.stringify({ formId, applicantName: fullName, applicantEmail: email, applicantPhone: phone, details: { ...details, ...extra } }) })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      setReference(data.referenceNumber)
+      setSubmitted(true)
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const handleChange = (field: string, value: any) => {
@@ -59,11 +78,11 @@ export default function ApplicationPage({ params }: { params: { slug: string } }
             </div>
             <h2 className="text-2xl font-bold">Application Submitted!</h2>
             <p className="text-muted-foreground">
-              Thank you for your application. Your registration has been received and your payment proof is awaiting verification by the AFRIVIA Finance Team.
+              Thank you for your application. Your application has been received.
             </p>
             <div className="bg-muted p-4 rounded-lg">
               <p className="text-sm font-medium">Reference Number</p>
-              <p className="text-lg font-bold">AFR-2024-{Math.random().toString(36).substr(2, 9).toUpperCase()}</p>
+              <p className="text-lg font-bold">{reference}</p>
             </div>
             <Button asChild className="w-full">
               <a href="/">Return to Home</a>
@@ -93,6 +112,7 @@ export default function ApplicationPage({ params }: { params: { slug: string } }
             </Alert>
 
             <form onSubmit={handleSubmit} className="space-y-6">
+              {error && <p role="alert" className="text-destructive">{error}</p>}
               {/* Personal Information */}
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold">Personal Information</h3>
@@ -324,19 +344,7 @@ export default function ApplicationPage({ params }: { params: { slug: string } }
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="paymentProof">Upload Payment Proof *</Label>
-                  <div className="border-2 border-dashed rounded-lg p-6 text-center">
-                    <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                    <p className="text-sm text-muted-foreground">
-                      Click to upload or drag and drop
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      PNG, JPG, PDF up to 5MB
-                    </p>
-                    <Input type="file" className="hidden" />
-                  </div>
-                </div>
+                <p className="text-sm">After applying, keep your reference number and <a className="underline" href="/payment-proof" target="_blank">upload your payment proof</a>.</p>
 
                 <div className="flex items-center space-x-2">
                   <Checkbox
@@ -361,6 +369,8 @@ export default function ApplicationPage({ params }: { params: { slug: string } }
                   I agree to the terms and conditions and consent to the collection of my personal data for this application
                 </Label>
               </div>
+
+              <ExtraQuestions slug={slug} />
 
               <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
                 {isSubmitting ? 'Submitting...' : 'Submit Application'}

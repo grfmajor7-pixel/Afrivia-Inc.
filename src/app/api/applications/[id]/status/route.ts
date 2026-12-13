@@ -1,3 +1,5 @@
+import { sendTemplate } from '@/lib/templates'
+import { deny } from '@/lib/guard'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
@@ -5,6 +7,8 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await deny()
+  if (denied) return denied
   const { id } = await params
   try {
     const body = await request.json()
@@ -29,6 +33,7 @@ export async function PATCH(
       }
     })
 
+    await sendTemplate('application_status', submission.applicantEmail, { applicantName: submission.applicantName, applicationReference: submission.referenceNumber, status: submission.status })
     return NextResponse.json({ submission })
   } catch (error) {
     console.error('Application update error:', error)

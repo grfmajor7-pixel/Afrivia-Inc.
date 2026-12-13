@@ -8,9 +8,10 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MessageCircle, Mail, Phone, MapPin, Building2, GraduationCap, Users, HelpCircle } from 'lucide-react'
-import { CONTACT_INFO } from '@/lib/constants'
+import { useSiteInfo } from '@/lib/use-site-info'
 
 export default function ContactPage() {
+  const info = useSiteInfo()
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -98,21 +99,21 @@ export default function ContactPage() {
                       <h3 className="font-semibold mb-1">WhatsApp</h3>
                       <div className="space-y-1">
                         <a
-                          href={`https://wa.me/${CONTACT_INFO.whatsapp[0].replace(/\+/g, '')}`}
+                          href={`https://wa.me/${info.whatsapp[0].replace(/\+/g, '')}`}
                           className="text-sm text-muted-foreground hover:text-foreground block"
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          {CONTACT_INFO.whatsapp[0]}
+                          {info.whatsapp[0]}
                         </a>
-                        <a
-                          href={`https://wa.me/${CONTACT_INFO.whatsapp[1].replace(/\+/g, '')}`}
+                        {info.whatsapp[1] && (<a
+                          href={`https://wa.me/${info.whatsapp[1].replace(/\+/g, '')}`}
                           className="text-sm text-muted-foreground hover:text-foreground block"
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          {CONTACT_INFO.whatsapp[1]}
-                        </a>
+                          {info.whatsapp[1]}
+                        </a>)}
                       </div>
                     </div>
                   </CardContent>
@@ -126,10 +127,10 @@ export default function ContactPage() {
                     <div>
                       <h3 className="font-semibold mb-1">Email</h3>
                       <a
-                        href={`mailto:${CONTACT_INFO.email}`}
+                        href={`mailto:${info.email}`}
                         className="text-sm text-muted-foreground hover:text-foreground"
                       >
-                        {CONTACT_INFO.email}
+                        {info.email}
                       </a>
                     </div>
                   </CardContent>
@@ -143,7 +144,7 @@ export default function ContactPage() {
                     <div>
                       <h3 className="font-semibold mb-1">Location</h3>
                       <p className="text-sm text-muted-foreground">
-                        Monrovia, Liberia
+                        {info.location}
                       </p>
                     </div>
                   </CardContent>

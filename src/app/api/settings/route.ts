@@ -1,3 +1,5 @@
+import { actor, audit } from '@/lib/admin'
+import { deny } from '@/lib/guard'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
@@ -8,10 +10,13 @@ const SETTING_KEYS = [
   'contactEmail',
   'contactPhone',
   'whatsappNumber',
-  'location'
+  'location',
+  'applicationsOpen'
 ] as const
 
 export async function GET() {
+  const denied = await deny()
+  if (denied) return denied
   try {
     const rows = await prisma.siteSettings.findMany()
     const settings: Record<string, string> = {}
@@ -24,6 +29,8 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
+  const denied = await deny('superadmin-only')
+  if (denied) return denied
   try {
     const body = await request.json()
 
@@ -37,6 +44,7 @@ export async function PUT(request: NextRequest) {
       )
     )
 
+    await audit((await actor()).id, 'update', 'Settings', 'site', body)
     const rows = await prisma.siteSettings.findMany()
     const settings: Record<string, string> = {}
     for (const row of rows) settings[row.key] = row.value

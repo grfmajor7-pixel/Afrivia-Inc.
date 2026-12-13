@@ -1,9 +1,12 @@
 'use client'
 
+import Image from 'next/image'
+import { useSiteInfo } from '@/lib/use-site-info'
 import Link from 'next/link'
-import { AFRIVIA_NAVIGATION, CONTACT_INFO } from '@/lib/constants'
+import { AFRIVIA_NAVIGATION } from '@/lib/constants'
 
 export function Footer() {
+  const info = useSiteInfo()
   return (
     <footer className="border-t bg-muted/50">
       <div className="container mx-auto px-4 py-12">
@@ -11,13 +14,11 @@ export function Footer() {
           {/* Brand */}
           <div className="space-y-4">
             <div className="flex items-center space-x-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded bg-primary">
-                <span className="text-xl font-bold text-primary-foreground">A</span>
-              </div>
-              <span className="text-xl font-bold">AFRIVIA</span>
+              <Image src="/afrivia-logo.png" alt="AFRIVIA logo" width={48} height={47} />
+              <span className="text-xl font-bold">{info.name}</span>
             </div>
             <p className="text-sm text-muted-foreground">
-              Building Beyond Boundaries. Creating Opportunities.
+              {info.tagline}
             </p>
           </div>
 
@@ -44,18 +45,18 @@ export function Footer() {
             <ul className="space-y-2">
               <li>
                 <a
-                  href={`https://wa.me/${CONTACT_INFO.whatsapp[0].replace(/\+/g, '')}`}
+                  href={`https://wa.me/${info.whatsapp[0].replace(/\+/g, '')}`}
                   className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  WhatsApp: {CONTACT_INFO.whatsapp[0]}
+                  WhatsApp: {info.whatsapp[0]}
                 </a>
               </li>
               <li>
                 <a
-                  href={`mailto:${CONTACT_INFO.email}`}
+                  href={`mailto:${info.email}`}
                   className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  {CONTACT_INFO.email}
+                  {info.email}
                 </a>
               </li>
             </ul>

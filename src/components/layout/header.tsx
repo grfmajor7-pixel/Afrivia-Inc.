@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -17,9 +18,7 @@ export function Header() {
           {/* Logo */}
           <Link href="/" className="flex items-center space-x-2">
             <div className="flex items-center space-x-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded bg-primary">
-                <span className="text-xl font-bold text-primary-foreground">A</span>
-              </div>
+              <Image src="/afrivia-logo.png" alt="AFRIVIA logo" width={48} height={47} />
               <span className="text-xl font-bold text-foreground">AFRIVIA</span>
             </div>
           </Link>

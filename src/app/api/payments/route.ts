@@ -1,7 +1,10 @@
+import { deny } from '@/lib/guard'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
 export async function GET(request: NextRequest) {
+  const denied = await deny()
+  if (denied) return denied
   try {
     const { searchParams } = new URL(request.url)
     const status = searchParams.get('status')
@@ -11,19 +14,11 @@ export async function GET(request: NextRequest) {
 
     const payments = await prisma.paymentSubmission.findMany({
       where,
-      include: {
-        submission: {
-          include: {
-            form: true,
-            program: true
-          }
-        },
-        verificationHistory: true
-      },
+      include: { submission: { include: { program: true } } },
       orderBy: { createdAt: 'desc' }
     })
 
-    return NextResponse.json({ payments })
+    return NextResponse.json({ payments: payments.map((p: any) => ({ ...p, referenceNumber: p.submission.referenceNumber, applicantName: p.submission.applicantName, program: p.submission.program?.title })) })
   } catch (error) {
     console.error('Payments fetch error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
@@ -31,6 +26,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await deny()
+  if (denied) return denied
   try {
     const body = await request.json()
     const {

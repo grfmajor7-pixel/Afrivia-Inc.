@@ -34,7 +34,7 @@ export default function ApplicationsPage() {
 
   const filteredApplications = applications.filter(app => {
     const matchesStatus = statusFilter === 'all' || app.status === statusFilter
-    const matchesProgram = programFilter === 'all' || app.program === programFilter
+    const matchesProgram = programFilter === 'all' || app.form?.program?.title === programFilter
     const matchesSearch = searchQuery === '' || 
       app.applicantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       app.referenceNumber.toLowerCase().includes(searchQuery.toLowerCase())
@@ -61,10 +61,6 @@ export default function ApplicationsPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">
-            <Download className="mr-2 h-4 w-4" />
-            Export
-          </Button>
         </div>
       </div>
 
@@ -173,9 +169,7 @@ export default function ApplicationsPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button size="icon" variant="ghost">
-                      <Eye className="h-4 w-4" />
-                    </Button>
+                    <Button size="icon" variant="ghost" asChild><a href={`/admin/applications/${application.id}`} aria-label="View"><Eye className="h-4 w-4" /></a></Button>
                   </TableCell>
                 </TableRow>
               ))}

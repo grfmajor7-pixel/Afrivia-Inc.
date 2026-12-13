@@ -52,7 +52,6 @@ export default function FinancePage() {
         body: JSON.stringify({
           verified: approved,
           notes: verificationNotes,
-          verifiedBy: 'admin'
         })
       })
 
@@ -61,6 +60,8 @@ export default function FinancePage() {
         setIsVerifyDialogOpen(false)
         setSelectedPayment(null)
         setVerificationNotes('')
+      } else {
+        window.alert((await response.json()).error)
       }
     } catch (error) {
       console.error('Failed to verify payment:', error)
@@ -211,10 +212,10 @@ export default function FinancePage() {
                   <div className="flex items-center justify-center h-48 bg-background rounded">
                     <ImageIcon className="h-12 w-12 text-muted-foreground" />
                   </div>
-                  <Button variant="outline" size="sm" className="w-full mt-2">
+                  <Button variant="outline" size="sm" className="w-full mt-2" asChild><a href={selectedPayment?.proofUrl} target="_blank" rel="noreferrer">
                     <Download className="mr-2 h-4 w-4" />
                     Download Proof
-                  </Button>
+                  </a></Button>
                 </div>
               </div>
 

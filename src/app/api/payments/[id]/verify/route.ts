@@ -1,3 +1,6 @@
+import { sendTemplate } from '@/lib/templates'
+import { actor, audit } from '@/lib/admin'
+import { deny } from '@/lib/guard'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
@@ -5,10 +8,14 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await deny()
+  if (denied) return denied
   const { id } = await params
   try {
     const body = await request.json()
-    const { verified, notes, verifiedBy } = body
+    const { verified, notes } = body
+    // The reviewer comes from the session, never from the browser
+    const verifiedBy = (await actor()).id
 
     const existing = await prisma.paymentSubmission.findUnique({
       where: { id },
@@ -21,6 +28,12 @@ export async function PATCH(
     if (!existing) {
       return NextResponse.json({ error: 'Payment not found' }, { status: 404 })
     }
+
+    // Stops a double click or repeat request creating a second invoice
+    if (existing.status === 'Verified') {
+      return NextResponse.json({ error: 'This payment is already verified' }, { status: 409 })
+    }
+    await audit(verifiedBy, verified ? 'approve' : 'reject', 'Payment', existing.id, { notes })
 
     const newStatus = verified ? 'Verified' : 'Rejected'
 
@@ -84,8 +97,16 @@ export async function PATCH(
         }
       })
 
+      const applicant = await prisma.formSubmission.findUnique({ where: { id: payment.submissionId }, include: { program: true } })
+
+      if (applicant) await sendTemplate(verified ? 'payment_verified' : 'payment_rejected', applicant.applicantEmail, { applicantName: applicant.applicantName, programName: applicant.program?.title ?? '', applicationReference: applicant.referenceNumber, status: payment.status, paymentReference: payment.transactionId, paymentAmount: `${payment.amount} ${payment.currency}` })
+
       return NextResponse.json({ payment, transaction, invoice })
     }
+
+    const applicant = await prisma.formSubmission.findUnique({ where: { id: payment.submissionId }, include: { program: true } })
+
+    if (applicant) await sendTemplate(verified ? 'payment_verified' : 'payment_rejected', applicant.applicantEmail, { applicantName: applicant.applicantName, programName: applicant.program?.title ?? '', applicationReference: applicant.referenceNumber, status: payment.status, paymentReference: payment.transactionId, paymentAmount: `${payment.amount} ${payment.currency}` })
 
     return NextResponse.json({ payment })
   } catch (error) {

@@ -1,0 +1,230 @@
+[
+ {
+  "key": "home.title1",
+  "page": "Home",
+  "label": "Main headline, first line",
+  "value": "Building Beyond Boundaries."
+ },
+ {
+  "key": "home.title2",
+  "page": "Home",
+  "label": "Main headline, second line",
+  "value": "Creating Opportunities."
+ },
+ {
+  "key": "home.p1",
+  "page": "Home",
+  "label": "Text · Top",
+  "value": "AFRIVIA is a forward-looking enterprise developing ventures, initiatives and solutions that create meaningful opportunities, advance innovation and contribute to a more connected and progressive society."
+ },
+ {
+  "key": "home.h21",
+  "page": "Home",
+  "label": "Heading · A Vision That Goes Beyond One Industry",
+  "value": "A Vision That Goes Beyond One Industry"
+ },
+ {
+  "key": "home.p2",
+  "page": "Home",
+  "label": "Text · A Vision That Goes Beyond One Industry",
+  "value": "AFRIVIA is being developed as a diversified enterprise with interests in different sectors. We believe in building solutions, creating opportunities and developing initiatives that address real-world needs. Our identity is derived from the combination of Africa and Monrovia, representing our African roots and Liberian origin."
+ },
+ {
+  "key": "home.h22",
+  "page": "Home",
+  "label": "Heading · Our Ventures",
+  "value": "Our Ventures"
+ },
+ {
+  "key": "home.p3",
+  "page": "Home",
+  "label": "Text · Our Ventures",
+  "value": "Discover the ventures we're building to create meaningful impact."
+ },
+ {
+  "key": "home.p4",
+  "page": "Home",
+  "label": "Text · Our Ventures",
+  "value": "A healthcare technology venture focused on improving healthcare access, service delivery and health information management through digital innovation."
+ },
+ {
+  "key": "home.p5",
+  "page": "Home",
+  "label": "Text · Our Ventures",
+  "value": "More ventures coming soon"
+ },
+ {
+  "key": "home.h23",
+  "page": "Home",
+  "label": "Heading · Programs & Initiatives",
+  "value": "Programs & Initiatives"
+ },
+ {
+  "key": "home.p6",
+  "page": "Home",
+  "label": "Text · Programs & Initiatives",
+  "value": "Explore our active programs and opportunities."
+ },
+ {
+  "key": "home.p7",
+  "page": "Home",
+  "label": "Text · Programs & Initiatives",
+  "value": "A three-month tuition-free computer literacy initiative designed to equip participants with essential computer skills and practical digital competencies."
+ },
+ {
+  "key": "home.p8",
+  "page": "Home",
+  "label": "Text · Programs & Initiatives",
+  "value": "A structured academic research support initiative designed to assist undergraduate and graduate students as they navigate research development, thesis preparation, and defense preparation."
+ },
+ {
+  "key": "home.h24",
+  "page": "Home",
+  "label": "Heading · Why AFRIVIA",
+  "value": "Why AFRIVIA"
+ },
+ {
+  "key": "home.h25",
+  "page": "Home",
+  "label": "Heading · Latest News & Announcements",
+  "value": "Latest News & Announcements"
+ },
+ {
+  "key": "home.h26",
+  "page": "Home",
+  "label": "Heading · Discover What We Are Building",
+  "value": "Discover What We Are Building"
+ },
+ {
+  "key": "home.p9",
+  "page": "Home",
+  "label": "Text · Discover What We Are Building",
+  "value": "Explore our ventures, discover opportunities and become part of the AFRIVIA journey."
+ },
+ {
+  "key": "about.h11",
+  "page": "About",
+  "label": "Heading · About AFRIVIA",
+  "value": "About AFRIVIA"
+ },
+ {
+  "key": "about.p1",
+  "page": "About",
+  "label": "Text · About AFRIVIA",
+  "value": "Building Beyond Boundaries. Creating Opportunities."
+ },
+ {
+  "key": "about.h21",
+  "page": "About",
+  "label": "Heading · Who We Are",
+  "value": "Who We Are"
+ },
+ {
+  "key": "about.p2",
+  "page": "About",
+  "label": "Text · Who We Are",
+  "value": "AFRIVIA is an emerging, diversified enterprise with ambitions to operate across multiple industries, disciplines and areas of innovation. Our identity is derived from the combination of Africa and Monrovia, representing our African roots and Liberian origin."
+ },
+ {
+  "key": "about.p3",
+  "page": "About",
+  "label": "Text · Who We Are",
+  "value": "We are not exclusively a healthcare company, educational institution or technology company. AFRIVIA is the overarching corporate brand under which different ventures, initiatives, programs and services can be developed."
+ },
+ {
+  "key": "about.h22",
+  "page": "About",
+  "label": "Heading · Our Story",
+  "value": "Our Story"
+ },
+ {
+  "key": "about.p4",
+  "page": "About",
+  "label": "Text · Our Story",
+  "value": "AFRIVIA was born from a vision to create meaningful opportunities and drive innovation within African communities. Our name represents the fusion of our African heritage with our Liberian origin, symbolizing a bridge between tradition and progress."
+ },
+ {
+  "key": "about.p5",
+  "page": "About",
+  "label": "Text · Our Story",
+  "value": "As we grow, we remain committed to developing ventures and initiatives that address real-world needs while creating pathways for advancement and success."
+ },
+ {
+  "key": "about.h23",
+  "page": "About",
+  "label": "Heading · The Meaning Behind AFRIVIA",
+  "value": "The Meaning Behind AFRIVIA"
+ },
+ {
+  "key": "about.p6",
+  "page": "About",
+  "label": "Text · The Meaning Behind AFRIVIA",
+  "value": "This identity reflects our commitment to honoring our heritage while building bridges to the future through innovation, opportunity, and sustainable growth."
+ },
+ {
+  "key": "about.h24",
+  "page": "About",
+  "label": "Heading · Our Vision",
+  "value": "Our Vision"
+ },
+ {
+  "key": "about.p7",
+  "page": "About",
+  "label": "Text · Our Vision",
+  "value": "To be a leading African enterprise that drives innovation, creates opportunities, and contributes to a more connected and progressive society through diversified ventures and initiatives."
+ },
+ {
+  "key": "about.h25",
+  "page": "About",
+  "label": "Heading · Our Mission",
+  "value": "Our Mission"
+ },
+ {
+  "key": "about.p8",
+  "page": "About",
+  "label": "Text · Our Mission",
+  "value": "To develop ventures, programs, and solutions that create meaningful opportunities, advance innovation, and address real-world needs while maintaining our commitment to excellence and integrity."
+ },
+ {
+  "key": "about.h26",
+  "page": "About",
+  "label": "Heading · Our Core Values",
+  "value": "Our Core Values"
+ },
+ {
+  "key": "about.h27",
+  "page": "About",
+  "label": "Heading · Our Approach",
+  "value": "Our Approach"
+ },
+ {
+  "key": "about.p9",
+  "page": "About",
+  "label": "Text · Our Approach",
+  "value": "AFRIVIA approaches development with a focus on sustainability, scalability, and social impact. We believe in building solutions that not only address current needs but also create foundations for future growth."
+ },
+ {
+  "key": "about.p10",
+  "page": "About",
+  "label": "Text · Our Approach",
+  "value": "Our ventures and initiatives are designed to be adaptable, allowing us to respond to emerging opportunities while maintaining our core commitment to excellence and innovation."
+ },
+ {
+  "key": "about.h28",
+  "page": "About",
+  "label": "Heading · Leadership & Team",
+  "value": "Leadership & Team"
+ },
+ {
+  "key": "about.p11",
+  "page": "About",
+  "label": "Text · Leadership & Team",
+  "value": "Meet the people driving AFRIVIA's vision forward."
+ },
+ {
+  "key": "about.p12",
+  "page": "About",
+  "label": "Text · Leadership & Team",
+  "value": "Position"
+ }
+]

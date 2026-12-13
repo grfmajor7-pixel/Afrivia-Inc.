@@ -1,8 +1,11 @@
+import { Published } from '@/components/published'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { Building2, ExternalLink } from 'lucide-react'
+
+export const dynamic = 'force-dynamic'
 
 export default function VenturesPage() {
   return (
@@ -83,6 +86,7 @@ export default function VenturesPage() {
         </div>
       </section>
 
+      <Published type="ventures" />
       {/* About Our Ventures */}
       <section className="py-20 bg-muted/30">
         <div className="container mx-auto px-4">

@@ -1,7 +1,14 @@
+import { audit } from '@/lib/admin'
+import { ensureForm } from '@/lib/ensure-form'
+import { auth } from '@/lib/auth'
+import { programInput } from '@/lib/program-input'
+import { deny } from '@/lib/guard'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
 export async function GET(request: NextRequest) {
+  const denied = await deny('programs.view')
+  if (denied) return denied
   try {
     const { searchParams } = new URL(request.url)
     const status = searchParams.get('status')
@@ -28,81 +35,18 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await deny('programs.create')
+  if (denied) return denied
+  const data = programInput(await request.json())
+  if (!data) return NextResponse.json({ error: 'Fill in every field' }, { status: 400 })
   try {
-    const body = await request.json()
-    const {
-      title,
-      slug,
-      headline,
-      programType,
-      categoryId,
-      shortDescription,
-      fullDescription,
-      objectives,
-      targetAudience,
-      eligibilityRequirements,
-      benefits,
-      duration,
-      location,
-      deliveryMethod,
-      tuitionFee,
-      registrationFee,
-      currency,
-      registrationOpenDate,
-      registrationCloseDate,
-      programCommencementDate,
-      applicationEnabled,
-      requiredDocuments,
-      confirmationMessage,
-      autoEmailNotifications,
-      maxDaysPerWeek,
-      weeklyTrainingHours,
-      availableWeekdays,
-      availableTimeRanges,
-      status,
-      isFeatured,
-      createdBy
-    } = body
-
-    const program = await prisma.program.create({
-      data: {
-        title,
-        slug,
-        headline,
-        programType,
-        categoryId,
-        shortDescription,
-        fullDescription,
-        objectives: typeof objectives === 'string' ? objectives : JSON.stringify(objectives),
-        targetAudience,
-        eligibilityRequirements,
-        benefits: typeof benefits === 'string' ? benefits : JSON.stringify(benefits),
-        duration,
-        location,
-        deliveryMethod,
-        tuitionFee: tuitionFee ? Number(tuitionFee) : null,
-        registrationFee: registrationFee ? Number(registrationFee) : null,
-        currency,
-        registrationOpenDate: registrationOpenDate ? new Date(registrationOpenDate) : null,
-        registrationCloseDate: registrationCloseDate ? new Date(registrationCloseDate) : null,
-        programCommencementDate: programCommencementDate ? new Date(programCommencementDate) : null,
-        applicationEnabled,
-        requiredDocuments: typeof requiredDocuments === 'string' ? requiredDocuments : JSON.stringify(requiredDocuments),
-        confirmationMessage,
-        autoEmailNotifications,
-        maxDaysPerWeek: maxDaysPerWeek ? Number(maxDaysPerWeek) : 0,
-        weeklyTrainingHours: weeklyTrainingHours ? Number(weeklyTrainingHours) : 0,
-        availableWeekdays: typeof availableWeekdays === 'string' ? availableWeekdays : JSON.stringify(availableWeekdays),
-        availableTimeRanges: typeof availableTimeRanges === 'string' ? availableTimeRanges : JSON.stringify(availableTimeRanges),
-        status,
-        isFeatured,
-        createdBy
-      }
-    })
-
+    const createdBy = (await auth())!.user.id
+    const program = await prisma.program.create({ data: { ...data, createdBy, requiredDocuments: '[]', availableWeekdays: '[]', availableTimeRanges: '[]' } })
+    await ensureForm(program, createdBy)
+    await audit(createdBy, 'create', 'Program', program.id, { status: program.status })
     return NextResponse.json({ program }, { status: 201 })
   } catch (error) {
     console.error('Program creation error:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Could not save. Is the slug already used?' }, { status: 409 })
   }
 }

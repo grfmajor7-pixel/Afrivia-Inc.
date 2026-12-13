@@ -1,3 +1,4 @@
+import { deny } from '@/lib/guard'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
@@ -26,6 +27,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await deny()
+  if (denied) return denied
   try {
     const enquiries = await prisma.contactEnquiry.findMany({
       orderBy: { createdAt: 'desc' }

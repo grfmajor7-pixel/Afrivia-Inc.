@@ -14,6 +14,7 @@ export const AFRIVIA_NAVIGATION = [
   { label: 'Our Ventures', href: '/ventures' },
   { label: 'Programs & Initiatives', href: '/programs' },
   { label: 'News & Insights', href: '/news' },
+  { label: 'Events', href: '/events' },
   { label: 'Contact', href: '/contact' },
 ] as const
 

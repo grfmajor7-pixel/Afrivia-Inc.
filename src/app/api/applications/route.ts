@@ -1,7 +1,11 @@
+import { sendTemplate } from '@/lib/templates'
+import { deny } from '@/lib/guard'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
 export async function GET(request: NextRequest) {
+  const denied = await deny()
+  if (denied) return denied
   try {
     const { searchParams } = new URL(request.url)
     const status = searchParams.get('status')
@@ -14,7 +18,7 @@ export async function GET(request: NextRequest) {
     const applications = await prisma.formSubmission.findMany({
       where,
       include: {
-        form: true,
+        form: { include: { program: true } },
         program: true,
         applicantAvailability: true
       },
@@ -37,7 +41,8 @@ export async function POST(request: NextRequest) {
       applicantEmail,
       applicantPhone,
       answers,
-      preferredDays
+      preferredDays,
+      details
     } = body
 
     // Generate reference number
@@ -46,6 +51,19 @@ export async function POST(request: NextRequest) {
     const form = await prisma.form.findUnique({ where: { id: formId } })
     if (!form) {
       return NextResponse.json({ error: 'Form not found' }, { status: 404 })
+    }
+
+    if ((await prisma.siteSettings.findUnique({ where: { key: 'applicationsOpen' } }))?.value === 'no') {
+      return NextResponse.json({ error: 'Applications are currently closed' }, { status: 400 })
+    }
+
+    if (form.programId) {
+      const p = await prisma.program.findUnique({ where: { id: form.programId } })
+      const now = Date.now()
+      const open = p?.status === 'Published' && p.applicationEnabled
+        && !(p.registrationOpenDate && now < p.registrationOpenDate.getTime())
+        && !(p.registrationCloseDate && now >= p.registrationCloseDate.getTime() + 86_400_000)
+      if (!open) return NextResponse.json({ error: 'Applications for this program are closed' }, { status: 400 })
     }
 
     // `answers` may be a JSON string or an object/array keyed by form field id
@@ -85,6 +103,10 @@ export async function POST(request: NextRequest) {
         }
       }
     })
+
+    if (details) await prisma.applicationNote.create({ data: { submissionId: submission.id, authorId: 'applicant', note: JSON.stringify(details).slice(0, 5000), isInternal: true } })
+    const program = form.programId ? await prisma.program.findUnique({ where: { id: form.programId } }) : null
+    await sendTemplate('application_received', applicantEmail, { applicantName, programName: program?.title ?? '', applicationReference: referenceNumber, status: 'Submitted' })
 
     // Create availability record if provided
     // `preferredDays` is a list of AvailabilityOption ids for the program

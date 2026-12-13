@@ -1,7 +1,10 @@
+import { deny } from '@/lib/guard'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
 export async function GET() {
+  const denied = await deny()
+  if (denied) return denied
   try {
     const categories = await prisma.ventureCategory.findMany({
       orderBy: { displayOrder: 'asc' }
@@ -15,6 +18,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await deny()
+  if (denied) return denied
   try {
     const body = await request.json()
     const { name, slug, description, displayOrder } = body

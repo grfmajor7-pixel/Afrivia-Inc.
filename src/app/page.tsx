@@ -1,10 +1,14 @@
+import { loadContent } from '@/lib/content'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ArrowRight, Building2, GraduationCap, Newspaper, Users } from 'lucide-react'
 
-export default function Home() {
+export const dynamic = 'force-dynamic'
+
+export default async function Home() {
+  const c = await loadContent()
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
@@ -12,13 +16,11 @@ export default function Home() {
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto text-center space-y-8">
             <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-foreground">
-              Building Beyond Boundaries.
+              {c['home.title1']}
               <br />
-              <span className="text-primary">Creating Opportunities.</span>
+              <span className="text-primary">{c['home.title2']}</span>
             </h1>
-            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-              AFRIVIA is a forward-looking enterprise developing ventures, initiatives and solutions that create meaningful opportunities, advance innovation and contribute to a more connected and progressive society.
-            </p>
+            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">{c['home.p1']}</p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button asChild size="lg" className="text-lg">
                 <Link href="/about">
@@ -40,12 +42,8 @@ export default function Home() {
       <section className="py-20 bg-background">
         <div className="container mx-auto px-4">
           <div className="max-w-3xl mx-auto text-center space-y-6">
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-              A Vision That Goes Beyond One Industry
-            </h2>
-            <p className="text-lg text-muted-foreground">
-              AFRIVIA is being developed as a diversified enterprise with interests in different sectors. We believe in building solutions, creating opportunities and developing initiatives that address real-world needs. Our identity is derived from the combination of Africa and Monrovia, representing our African roots and Liberian origin.
-            </p>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{c['home.h21']}</h2>
+            <p className="text-lg text-muted-foreground">{c['home.p2']}</p>
           </div>
         </div>
       </section>
@@ -54,12 +52,8 @@ export default function Home() {
       <section className="py-20 bg-muted/30">
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">
-              Our Ventures
-            </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Discover the ventures we're building to create meaningful impact.
-            </p>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">{c['home.h22']}</h2>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">{c['home.p3']}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
@@ -74,9 +68,7 @@ export default function Home() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  A healthcare technology venture focused on improving healthcare access, service delivery and health information management through digital innovation.
-                </p>
+                <p className="text-sm text-muted-foreground">{c['home.p4']}</p>
               </CardContent>
               <CardFooter>
                 <Button asChild variant="ghost" className="w-full">
@@ -91,9 +83,7 @@ export default function Home() {
             {/* Placeholder for future ventures */}
             <Card className="border-2 border-dashed flex items-center justify-center min-h-[250px]">
               <CardContent className="text-center">
-                <p className="text-muted-foreground">
-                  More ventures coming soon
-                </p>
+                <p className="text-muted-foreground">{c['home.p5']}</p>
               </CardContent>
             </Card>
           </div>
@@ -104,12 +94,8 @@ export default function Home() {
       <section className="py-20 bg-background">
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">
-              Programs & Initiatives
-            </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Explore our active programs and opportunities.
-            </p>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">{c['home.h23']}</h2>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">{c['home.p6']}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
@@ -126,9 +112,7 @@ export default function Home() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground mb-4">
-                  A three-month tuition-free computer literacy initiative designed to equip participants with essential computer skills and practical digital competencies.
-                </p>
+                <p className="text-sm text-muted-foreground mb-4">{c['home.p7']}</p>
                 <div className="text-sm space-y-1">
                   <p><span className="font-medium">Duration:</span> 3 months</p>
                   <p><span className="font-medium">Registration:</span> $20 USD</p>
@@ -156,9 +140,7 @@ export default function Home() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground mb-4">
-                  A structured academic research support initiative designed to assist undergraduate and graduate students as they navigate research development, thesis preparation, and defense preparation.
-                </p>
+                <p className="text-sm text-muted-foreground mb-4">{c['home.p8']}</p>
                 <div className="text-sm space-y-1">
                   <p><span className="font-medium">Services:</span> Proposal support, statistical analysis, editing</p>
                 </div>
@@ -188,9 +170,7 @@ export default function Home() {
       <section className="py-20 bg-muted/30">
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">
-              Why AFRIVIA
-            </h2>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">{c['home.h24']}</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 max-w-6xl mx-auto">
@@ -217,9 +197,7 @@ export default function Home() {
       <section className="py-20 bg-background">
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">
-              Latest News & Announcements
-            </h2>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">{c['home.h25']}</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
@@ -251,12 +229,8 @@ export default function Home() {
       <section className="py-20 bg-primary text-primary-foreground">
         <div className="container mx-auto px-4">
           <div className="max-w-3xl mx-auto text-center space-y-6">
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-              Discover What We Are Building
-            </h2>
-            <p className="text-lg opacity-90">
-              Explore our ventures, discover opportunities and become part of the AFRIVIA journey.
-            </p>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{c['home.h26']}</h2>
+            <p className="text-lg opacity-90">{c['home.p9']}</p>
             <Button asChild size="lg" variant="secondary" className="text-lg">
               <Link href="/programs">
                 Explore Opportunities

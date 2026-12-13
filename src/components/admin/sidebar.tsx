@@ -1,5 +1,8 @@
 'use client'
 
+import { useEffect, useState } from 'react'
+
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
@@ -17,7 +20,7 @@ import {
   CreditCard,
   Calendar,
   Newspaper,
-  Image,
+  Image as ImageIcon,
   Shield,
   Bell,
   FileEdit
@@ -77,7 +80,7 @@ const navItems = [
   {
     title: 'Media Library',
     href: '/admin/media',
-    icon: Image,
+    icon: ImageIcon,
   },
   {
     title: 'Users & Roles',
@@ -105,27 +108,35 @@ interface AdminSidebarProps {
   className?: string
 }
 
-export function AdminSidebar({ className }: AdminSidebarProps) {
+export function AdminSidebar({ className, onNavigate }: AdminSidebarProps & { onNavigate?: () => void }) {
   const pathname = usePathname()
+  const [access, setAccess] = useState<{ admin: boolean; permissions: string[] }>({ admin: false, permissions: [] })
+  useEffect(() => {
+    fetch('/api/me').then(r => (r.ok ? r.json() : null)).then(d => d && setAccess(d)).catch(() => {})
+  }, [])
+  const needs: Record<string, string> = { content: 'content.view', ventures: 'ventures.view', programs: 'programs.view', events: 'events.view', news: 'news.view', users: 'users.view' }
+  const visible = navItems.filter(item => {
+    const section = item.href.split('/')[2]
+    return section === 'dashboard' || access.admin || access.permissions.includes(needs[section])
+  })
 
   return (
     <div className={cn('flex h-full flex-col border-r bg-background', className)}>
       <div className="flex h-16 items-center border-b px-6">
         <Link href="/admin/dashboard" className="flex items-center space-x-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded bg-primary">
-            <span className="text-sm font-bold text-primary-foreground">A</span>
-          </div>
+          <Image src="/afrivia-logo.png" alt="AFRIVIA logo" width={44} height={43} />
           <span className="font-bold">AFRIVIA Admin</span>
         </Link>
       </div>
 
       <ScrollArea className="flex-1 px-3 py-4">
         <nav className="space-y-1">
-          {navItems.map((item) => {
+          {visible.map((item) => {
             const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
             return (
               <Link
                 key={item.href}
+                onClick={onNavigate}
                 href={item.href}
                 className={cn(
                   'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',

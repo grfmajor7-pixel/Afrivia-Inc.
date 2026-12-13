@@ -1,7 +1,10 @@
+import { deny } from '@/lib/guard'
 import { NextRequest, NextResponse } from 'next/server'
 import { uploadFileToS3 } from '@/lib/s3'
 
 export async function POST(request: NextRequest) {
+  const denied = await deny()
+  if (denied) return denied
   try {
     const formData = await request.formData()
     const file = formData.get('file') as File
@@ -18,7 +21,8 @@ export async function POST(request: NextRequest) {
     const timestamp = Date.now()
     const key = `${category}/${timestamp}-${file.name}`
 
-    const url = await uploadFileToS3(key, buffer, file.type)
+    if (!/^(image\/(png|jpeg|webp|gif)|application\/pdf)$/.test(file.type)) return NextResponse.json({ error: 'Only images and PDFs are allowed' }, { status: 400 })
+    const url = await uploadFileToS3(`media/${key}`, buffer, file.type)
 
     return NextResponse.json({ url, key, name: file.name, size: file.size, type: file.type })
   } catch (error) {

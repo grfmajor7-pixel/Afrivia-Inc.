@@ -83,7 +83,7 @@ export default function AdminDashboardPage() {
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{loading ? '...' : `$${stats?.totalRevenue || 0}`}</div>
+            <div className="text-2xl font-bold">{loading ? '...' : stats?.totalRevenue || 0}</div>
             <p className="text-xs text-muted-foreground">Verified payments</p>
           </CardContent>
         </Card>
@@ -122,7 +122,7 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
               <Button asChild className="w-full mt-4" variant="outline">
-                <Link href="/admin/forms/new">Create</Link>
+                <Link href="/admin/forms">Create</Link>
               </Button>
             </CardContent>
           </Card>
